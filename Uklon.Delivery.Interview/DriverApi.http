@@ -1,0 +1,21 @@
+@host = http://localhost:5215
+@DriverOneId = 0f8fad5b-d9cb-469f-a165-70867728950e
+@OrderOneId = 11111111-2222-3333-4444-555555555555
+
+### Get a driver state before any action
+GET {{host}}/drivers/{{DriverOneId}}
+Accept: application/json
+
+###
+
+### Take an order for that driver
+PUT {{host}}/drivers/{{DriverOneId}}/orders/{{OrderOneId}}
+Accept: application/json
+
+###
+
+### Release the order
+DELETE {{host}}/drivers/{{DriverOneId}}/orders/{{OrderOneId}}
+Accept: application/json
+
+###
