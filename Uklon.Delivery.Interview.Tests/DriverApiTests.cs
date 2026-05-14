@@ -8,7 +8,7 @@ public sealed class DriverApiTests(DriverApiFactory factory) : IClassFixture<Dri
     private readonly HttpClient _client = factory.CreateClient();
 
     [Fact]
-    public async Task GetDriver_WhenNoStateExists_ReturnsHasOrderFalse()
+    public async Task GetDriver_WhenNoStateExists_ReturnsActiveOrdersCountZero()
     {
         // Arrange
         var driverId = Guid.NewGuid();
@@ -21,18 +21,20 @@ public sealed class DriverApiTests(DriverApiFactory factory) : IClassFixture<Dri
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(payload);
         Assert.Equal(driverId, payload!.Id);
-        Assert.False(payload.HasOrder);
+        Assert.Equal(0, payload.ActiveOrdersCount);
     }
 
     [Fact]
-    public async Task GetDriver_WhenDriverHasOrder_ReturnsHasOrderTrue()
+    public async Task GetDriver_WhenDriverHasActiveOrders_ReturnsActiveOrdersCount()
     {
         // Arrange
         var driverId = Guid.NewGuid();
-        var orderId = Guid.NewGuid();
+        var firstOrderId = Guid.NewGuid();
+        var secondOrderId = Guid.NewGuid();
 
         // Act
-        await _client.PutAsync($"/drivers/{driverId}/orders/{orderId}", content: null);
+        await _client.PutAsync($"/drivers/{driverId}/orders/{firstOrderId}", content: null);
+        await _client.PutAsync($"/drivers/{driverId}/orders/{secondOrderId}", content: null);
         var response = await _client.GetAsync($"/drivers/{driverId}");
         var payload = await response.Content.ReadFromJsonAsync<DriverState>();
 
@@ -40,7 +42,7 @@ public sealed class DriverApiTests(DriverApiFactory factory) : IClassFixture<Dri
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(payload);
         Assert.Equal(driverId, payload!.Id);
-        Assert.True(payload.HasOrder);
+        Assert.Equal(2, payload.ActiveOrdersCount);
     }
 
     [Fact]
@@ -60,10 +62,12 @@ public sealed class DriverApiTests(DriverApiFactory factory) : IClassFixture<Dri
     }
 
     [Fact]
-    public async Task PutOrder_WhenDriverAlreadyHasOrder_ReturnsConflict()
+    public async Task PutOrder_WhenDriverReachesConfiguredCapacity_ReturnsConflict()
     {
         // Arrange
         var driverId = Guid.NewGuid();
+        await _client.PutAsync($"/drivers/{driverId}/orders/{Guid.NewGuid()}", content: null);
+        await _client.PutAsync($"/drivers/{driverId}/orders/{Guid.NewGuid()}", content: null);
         await _client.PutAsync($"/drivers/{driverId}/orders/{Guid.NewGuid()}", content: null);
 
         // Act
@@ -78,16 +82,22 @@ public sealed class DriverApiTests(DriverApiFactory factory) : IClassFixture<Dri
     {
         // Arrange
         var driverId = Guid.NewGuid();
-        var orderId = Guid.NewGuid();
-        await _client.PutAsync($"/drivers/{driverId}/orders/{orderId}", content: null);
+        var firstOrderId = Guid.NewGuid();
+        var secondOrderId = Guid.NewGuid();
+        await _client.PutAsync($"/drivers/{driverId}/orders/{firstOrderId}", content: null);
+        await _client.PutAsync($"/drivers/{driverId}/orders/{secondOrderId}", content: null);
 
         // Act
-        var deleteResponse = await _client.DeleteAsync($"/drivers/{driverId}/orders/{orderId}");
+        var deleteResponse = await _client.DeleteAsync($"/drivers/{driverId}/orders/{firstOrderId}");
         var deleteResponseBody = await deleteResponse.Content.ReadAsStringAsync();
+        var stateResponse = await _client.GetAsync($"/drivers/{driverId}");
+        var payload = await stateResponse.Content.ReadFromJsonAsync<DriverState>();
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
         Assert.Equal(string.Empty, deleteResponseBody);
+        Assert.NotNull(payload);
+        Assert.Equal(1, payload!.ActiveOrdersCount);
     }
 
     [Fact]
@@ -104,5 +114,5 @@ public sealed class DriverApiTests(DriverApiFactory factory) : IClassFixture<Dri
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
-    private sealed record DriverState(Guid Id, bool HasOrder);
+    private sealed record DriverState(Guid Id, int ActiveOrdersCount);
 }

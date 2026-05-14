@@ -4,5 +4,5 @@ public sealed class DriverEntity
 {
     public Guid Id { get; set; }
 
-    public bool HasOrder { get; set; }
+    public int ActiveOrdersCount { get; set; }
 }
