@@ -12,7 +12,7 @@ public sealed class DriverDbContext(DbContextOptions<DriverDbContext> options) :
         {
             driver.HasKey(entity => entity.Id);
             driver.Property(entity => entity.Id).ValueGeneratedNever();
-            driver.Property(entity => entity.HasOrder).IsRequired();
+            driver.Property(entity => entity.ActiveOrdersCount).IsRequired();
         });
     }
 }

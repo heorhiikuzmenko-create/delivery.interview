@@ -27,8 +27,8 @@ namespace Uklon.Delivery.Interview.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("HasOrder")
-                        .HasColumnType("boolean");
+                    b.Property<int>("ActiveOrdersCount")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
